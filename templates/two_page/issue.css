@@ -1107,3 +1107,196 @@ h1 {
 .secondary-list:not(:has(> :only-child)) .story.no-photo .story-copy {
   grid-column: 1 / -1;
 }
+
+/* Improve print readability while keeping dense multi-story pages compact. */
+.feature-main p {
+  font-size: 13px;
+  line-height: 1.5;
+}
+.secondary-list:not(:has(> :only-child)) .story-copy p,
+.secondary-list:has(> :only-child) .story .story-copy p,
+.page-three .third-stories.item-count-1 .story-copy p,
+.page-three .third-stories.item-count-2 .story-copy p {
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* Source-table Featured categories alone receive card treatments. */
+.feature-block:not(.featured) {
+  padding: .22in 0;
+  border: 0;
+  border-bottom: 1px solid #d8e3dc;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.feature-block:not(.featured) .feature-number {
+  padding: 0;
+  background: transparent;
+}
+.secondary-list .story:not(.highlight),
+.third-stories .story:not(.highlight) {
+  padding: .12in 0 !important;
+  border: 0;
+  border-bottom: 1px solid #d8e3dc;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.secondary-list .story:not(.highlight) .story-photo,
+.third-stories .story:not(.highlight) .story-photo {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.secondary-list .story.highlight,
+.third-stories .story.highlight {
+  border: 1px solid #d9e3dc;
+  border-top: 3px solid var(--teal);
+  border-radius: 3px;
+  background: #fff;
+}
+.secondary-list .story.highlight.sage,
+.third-stories .story.highlight.sage {
+  border-top-color: var(--gold);
+  background: #f1f6f2;
+}
+
+/* Give the photographs and lab identity more visual weight. */
+.cover-lab-logo {
+  bottom: .50in;
+  width: 1.85in;
+  height: .84in;
+}
+.header-lab-logo {
+  width: 2.05in;
+  height: 1.05in;
+}
+.feature-block.featured .feature-photo img {
+  max-height: 2.35in;
+}
+.feature-block.story-count-3.featured .feature-photo img {
+  max-height: 2in;
+}
+.secondary-list .story.highlight .story-photo > img {
+  height: 1.65in;
+  max-height: 1.65in;
+  width: 100%;
+  object-fit: contain;
+}
+.secondary-list .story.highlight .photo-gallery .photo-grid img {
+  height: 1.15in;
+}
+
+/* Full-width lead feature, followed by a two-column story grid. */
+.page-two .feature-block.featured {
+  width: 100%;
+  align-self: stretch;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: .24in;
+}
+.page-two .feature-block.featured.no-photo {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+}
+.page-two .feature-block.featured .feature-photo:not(.photo-gallery) > img {
+  width: 100%;
+  height: 2.25in;
+  max-height: 2.25in;
+  object-fit: contain;
+  object-position: center;
+}
+.page-two .feature-block.featured .feature-photo.photo-gallery .photo-grid img {
+  height: .95in;
+  max-height: .95in;
+}
+.page-two .feature-block.story-count-1.featured .feature-photo:not(.photo-gallery) > img {
+  height: 3.25in;
+  max-height: 3.25in;
+}
+.page-two .feature-block.story-count-2.featured .feature-photo:not(.photo-gallery) > img {
+  height: 2.55in;
+  max-height: 2.55in;
+}
+.page-two .feature-block.story-count-3.featured .feature-photo:not(.photo-gallery) > img {
+  height: 2.15in;
+  max-height: 2.15in;
+}
+
+.secondary-list:not(:has(> :only-child)) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: max-content;
+  align-items: stretch;
+  gap: .16in;
+  margin-top: .18in;
+}
+.secondary-list:has(> :only-child) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.page-three .third-stories:not(:has(> :only-child)) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: max-content;
+  gap: .16in;
+}
+
+/* Alternate photo placement and let the image take the larger share. */
+.secondary-list .story-inner:has(.story-photo),
+.third-stories .story-inner:has(.story-photo) {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: .14in;
+  align-items: start;
+}
+.secondary-list .story-inner .story-photo,
+.third-stories .story-inner .story-photo {
+  grid-column: 1;
+  width: 100%;
+  height: auto;
+  margin: 0;
+}
+.secondary-list .story-inner .story-copy,
+.third-stories .story-inner .story-copy {
+  grid-column: 2;
+  min-width: 0;
+}
+.secondary-list .story.image-right .story-inner .story-photo,
+.third-stories .story.image-right .story-inner .story-photo {
+  grid-column: 2;
+  grid-row: 1;
+}
+.secondary-list .story.image-right .story-inner .story-copy,
+.third-stories .story.image-right .story-inner .story-copy {
+  grid-column: 1;
+  grid-row: 1;
+}
+.secondary-list:has(> :only-child) .story.has-photo .story-inner {
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+}
+.secondary-list:has(> :only-child) .story.image-right .story-inner .story-photo {
+  grid-column: 2;
+}
+.secondary-list:has(> :only-child) .story.image-right .story-inner .story-copy {
+  grid-column: 1;
+}
+.page-three .third-stories.item-count-2 .story-inner:has(.story-photo),
+.page-three .third-stories.item-count-1 .story-inner:has(.story-photo) {
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+}
+.secondary-list:not(:has(> :only-child)) .story-inner .story-photo > img,
+.secondary-list:has(> :only-child) .story-inner .story-photo > img,
+.page-three .third-stories.item-count-1 .story-inner .story-photo > img,
+.page-three .third-stories.item-count-2 .story-inner .story-photo > img {
+  display: block;
+  width: 100%;
+  height: 1.7in;
+  max-height: 1.7in;
+  object-fit: contain;
+  object-position: center;
+}
+.secondary-list .story-inner .photo-gallery .photo-grid img,
+.page-three .third-stories .story-inner .photo-gallery .photo-grid img {
+  height: .78in;
+}
+.secondary-list .story.no-photo .story-copy,
+.third-stories .story.no-photo .story-copy {
+  grid-column: 1 / -1;
+}

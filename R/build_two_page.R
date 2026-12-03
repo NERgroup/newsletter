@@ -84,6 +84,17 @@ if (nrow(stories) != nrow(sheet) ||
        paste(unexpected, collapse = ", "), ". Nothing rendered.")
 }
 
+# Source-table categories control highlight treatment; highlighted stories lead.
+source_category <- tolower(trimws(as.character(sheet$category[idx])))
+is_featured <- !is.na(source_category) &
+  source_category %in% c("featured", "featured event")
+story_order <- order(!is_featured, seq_along(is_featured))
+stories <- stories[story_order, , drop = FALSE]
+idx <- idx[story_order]
+is_featured <- is_featured[story_order]
+stories$title <- as.character(sheet$headline[idx])
+stories$category <- as.character(sheet$category[idx])
+
 # ------------------------------------------------------------
 # Editorial text, media, and adaptive story layout
 # ------------------------------------------------------------
@@ -247,15 +258,61 @@ for (i in seq_len(story_count)) {
     }
 
     ext <- tolower(tools::file_ext(photo$name[[1]]))
-    if (!(ext %in% c("jpg", "jpeg", "png", "webp"))) {
-      stop("Photo for story ", i, " must be JPG, PNG, or WebP")
+    if (!(ext %in% c("jpg", "jpeg", "png", "webp", "heic", "heif"))) {
+      stop("Photo for story ", i, " must be JPG, PNG, WebP, or HEIC/HEIF")
     }
-    local_names[j] <- sprintf("story-%02d-%02d.%s", i, j, ext)
+    is_heic <- ext %in% c("heic", "heif")
+    can_use_sips <- identical(Sys.info()[["sysname"]], "Darwin") &&
+      nzchar(Sys.which("sips"))
+    can_use_magick <- requireNamespace("magick", quietly = TRUE)
+    if (is_heic && !can_use_sips && !can_use_magick) {
+      stop("HEIC/HEIF photo for story ", i,
+           " needs conversion support. Install magick or upload a JPG, PNG, or WebP photo.")
+    }
+    source_name <- if (is_heic) {
+      sprintf("story-%02d-%02d-original.%s", i, j, ext)
+    } else {
+      sprintf("story-%02d-%02d.%s", i, j, ext)
+    }
+    local_names[j] <- sprintf("story-%02d-%02d.%s", i, j,
+                              if (is_heic) "jpg" else ext)
+    source_path <- file.path(out_dir, source_name)
     googledrive::drive_download(
       file = photo,
-      path = file.path(out_dir, local_names[j]),
+      path = source_path,
       overwrite = TRUE
     )
+    if (is_heic) {
+      output_path <- file.path(out_dir, local_names[j])
+      converted <- FALSE
+      if (can_use_sips) {
+        converted <- tryCatch({
+          status <- system2(
+            "sips",
+            c("-s", "format", "jpeg", source_path, "--out", output_path),
+            stdout = FALSE,
+            stderr = FALSE
+          )
+          isTRUE(status == 0L) && file.exists(output_path)
+        }, error = function(e) FALSE)
+      }
+      if (!converted && file.exists(output_path)) unlink(output_path)
+      if (!converted && can_use_magick) {
+        converted <- tryCatch({
+          magick::image_write(
+            magick::image_read(source_path),
+            path = output_path,
+            format = "jpeg",
+            quality = 92
+          )
+          file.exists(output_path)
+        }, error = function(e) FALSE)
+      }
+      if (!converted) {
+        stop("Could not convert the HEIC/HEIF photo for story ", i,
+             ". Upload a JPG, PNG, or WebP copy instead.", call. = FALSE)
+      }
+    }
   }
 
   if (i == 1L) {
@@ -356,13 +413,16 @@ message("Downloaded linked photos for ", sum(nzchar(photo_html)), " of ", story_
 write.csv(photo_manifest, file.path(out_dir, "photo_manifest.csv"), row.names = FALSE, na = "")
 write.csv(link_manifest, file.path(out_dir, "link_manifest.csv"), row.names = FALSE, na = "")
 
-# Keep page 2 focused on the feature while using its existing one- or two-card
-# layouts. Flow remaining stories across additional pages in balanced groups.
+# Keep the full-width lead separate from the two-column remainder. Flow other
+# stories across continuation pages in balanced groups.
 
 render_card <- function(i) {
   has_photo <- nzchar(photo_html[i])
+  photo_side <- if (!has_photo) "" else if (i %% 2L) " image-left" else " image-right"
   paste0(
     '<article class="story', if (i %% 2L) ' sage' else '',
+    if (is_featured[i]) ' highlight' else '',
+    photo_side,
     if (has_photo) ' has-photo' else ' no-photo', '">',
     '<span class="tag"><span class="tag-number">', sprintf("%02d", i),
     '</span><span class="tag-category">', s[[i]]$category, '</span></span>',
@@ -461,7 +521,7 @@ if (length(extra_page_groups)) {
 highlight_indices <- seq_len(min(3L, story_count))
 menu <- paste(vapply(highlight_indices, function(i) {
   paste0('<div><b>', sprintf("%02d", i), '</b> ',
-         esc(shorten(stories$title[i], 42L)), '</div>')
+         esc(stories$title[i]), '</div>')
 }, character(1)), collapse = "\n")
 
 
@@ -475,7 +535,9 @@ replacements <- c(
   INTRO = intro,
   INTRO_HEADING = intro_heading,
   ISSUE_MENU = menu,
-  FEATURE_CLASS = paste0("story-count-", 1L + length(page2_indices), " ", photo_orientation),
+  FEATURE_LABEL = if (is_featured[1]) "01 / FEATURED UPDATE" else "01 / UPDATE",
+  FEATURE_CLASS = paste0("story-count-", 1L + length(page2_indices), " ", photo_orientation,
+                         if (is_featured[1]) " featured" else ""),
   FEATURE_MEDIA = feature_media,
   STORY1_TITLE = s[[1]]$title,
   STORY1_BODY = s[[1]]$body,
@@ -502,6 +564,7 @@ writeLines(html, output, useBytes = TRUE)
 report <- data.frame(
   source_headline = as.character(sheet$headline[idx]),
   output_title = as.character(stories$title),
+  featured = is_featured,
   page = story_pages,
   photo_linked = nzchar(photo_html),
   photo_credit_present = !is.na(sheet$photo_credit[idx]) & nzchar(trimws(sheet$photo_credit[idx])),
